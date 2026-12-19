@@ -1,0 +1,198 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ripcord.local/steven/protocol/v1",
+  "title": "Steven Runtime Protocol v1",
+  "description": "Every message between a Ripcord host and the Steven visual runtime is one JSON object matching this schema. Transport-independent: WebSocket text frames on desktop, in-process string bridge on Android. Normative spec: docs/05-runtime-protocol.md.",
+  "type": "object",
+  "required": ["v", "id", "type", "ts", "payload"],
+  "additionalProperties": false,
+  "properties": {
+    "v": { "const": 1 },
+    "id": { "$ref": "#/$defs/id" },
+    "type": {
+      "enum": [
+        "hello",
+        "ping",
+        "pong",
+        "state.set",
+        "state.changed",
+        "expression.set",
+        "gaze.set",
+        "speech.begin",
+        "speech.visemes",
+        "speech.amplitude",
+        "speech.clock",
+        "speech.end",
+        "metrics",
+        "error"
+      ]
+    },
+    "ts": { "type": "integer", "minimum": 0, "description": "Sender wall clock, Unix epoch milliseconds. Informational only; never used for lip-sync timing." },
+    "corr": { "$ref": "#/$defs/id", "description": "id of the message this one answers." },
+    "payload": { "type": "object" }
+  },
+  "allOf": [
+    { "if": { "properties": { "type": { "const": "hello" } } }, "then": { "properties": { "payload": { "$ref": "#/$defs/hello" } } } },
+    { "if": { "properties": { "type": { "const": "ping" } } }, "then": { "properties": { "payload": { "$ref": "#/$defs/empty" } } } },
+    { "if": { "properties": { "type": { "const": "pong" } } }, "then": { "required": ["corr"], "properties": { "payload": { "$ref": "#/$defs/empty" } } } },
+    { "if": { "properties": { "type": { "const": "state.set" } } }, "then": { "properties": { "payload": { "$ref": "#/$defs/stateSet" } } } },
+    { "if": { "properties": { "type": { "const": "state.changed" } } }, "then": { "properties": { "payload": { "$ref": "#/$defs/stateChanged" } } } },
+    { "if": { "properties": { "type": { "const": "expression.set" } } }, "then": { "properties": { "payload": { "$ref": "#/$defs/expressionSet" } } } },
+    { "if": { "properties": { "type": { "const": "gaze.set" } } }, "then": { "properties": { "payload": { "$ref": "#/$defs/gazeSet" } } } },
+    { "if": { "properties": { "type": { "const": "speech.begin" } } }, "then": { "properties": { "payload": { "$ref": "#/$defs/speechBegin" } } } },
+    { "if": { "properties": { "type": { "const": "speech.visemes" } } }, "then": { "properties": { "payload": { "$ref": "#/$defs/speechVisemes" } } } },
+    { "if": { "properties": { "type": { "const": "speech.amplitude" } } }, "then": { "properties": { "payload": { "$ref": "#/$defs/speechAmplitude" } } } },
+    { "if": { "properties": { "type": { "const": "speech.clock" } } }, "then": { "properties": { "payload": { "$ref": "#/$defs/speechClock" } } } },
+    { "if": { "properties": { "type": { "const": "speech.end" } } }, "then": { "properties": { "payload": { "$ref": "#/$defs/speechEnd" } } } },
+    { "if": { "properties": { "type": { "const": "metrics" } } }, "then": { "properties": { "payload": { "$ref": "#/$defs/metrics" } } } },
+    { "if": { "properties": { "type": { "const": "error" } } }, "then": { "properties": { "payload": { "$ref": "#/$defs/error" } } } }
+  ],
+  "$defs": {
+    "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[A-Za-z0-9._:-]+$" },
+    "unit": { "type": "number", "minimum": 0, "maximum": 1 },
+    "signedUnit": { "type": "number", "minimum": -1, "maximum": 1 },
+    "state": { "enum": ["idle", "listening", "thinking", "speaking", "attention"] },
+    "expression": { "enum": ["neutral", "happy", "amused", "concerned", "curious", "focused", "surprised", "apologetic"] },
+    "viseme": { "enum": ["sil", "pp", "ff", "th", "dd", "kk", "ch", "ss", "nn", "rr", "aa", "e", "ih", "oh", "ou"] },
+    "empty": { "type": "object", "additionalProperties": false, "maxProperties": 0 },
+
+    "hello": {
+      "type": "object",
+      "required": ["role", "protocolVersions", "app", "platform"],
+      "additionalProperties": false,
+      "properties": {
+        "role": { "enum": ["host", "runtime"] },
+        "protocolVersions": { "type": "array", "items": { "type": "integer", "minimum": 1 }, "minItems": 1, "uniqueItems": true },
+        "app": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "platform": { "enum": ["windows", "android", "editor", "linux", "other"] },
+        "capabilities": { "type": "array", "items": { "enum": ["visemes", "amplitude", "gaze", "metrics"] }, "uniqueItems": true },
+        "token": { "type": "string", "minLength": 16, "maxLength": 512, "description": "Short-lived session token issued by the PC backend. Desktop WebSocket only. Never an ElevenLabs or other provider key." }
+      }
+    },
+    "stateSet": {
+      "type": "object",
+      "required": ["state"],
+      "additionalProperties": false,
+      "properties": {
+        "state": { "$ref": "#/$defs/state" },
+        "reason": { "type": "string", "maxLength": 128 }
+      }
+    },
+    "stateChanged": {
+      "type": "object",
+      "required": ["from", "to", "cause"],
+      "additionalProperties": false,
+      "properties": {
+        "from": { "$ref": "#/$defs/state" },
+        "to": { "$ref": "#/$defs/state" },
+        "cause": { "enum": ["command", "attention_complete", "host_lost"] }
+      }
+    },
+    "expressionSet": {
+      "type": "object",
+      "required": ["expression"],
+      "additionalProperties": false,
+      "properties": {
+        "expression": { "$ref": "#/$defs/expression" },
+        "intensity": { "$ref": "#/$defs/unit", "default": 1 },
+        "fadeMs": { "type": "integer", "minimum": 0, "maximum": 5000, "default": 250 },
+        "holdMs": { "type": "integer", "minimum": 0, "maximum": 60000, "description": "0 or absent: hold until replaced. Otherwise fade back to neutral after this long." }
+      }
+    },
+    "gazeSet": {
+      "type": "object",
+      "required": ["target"],
+      "additionalProperties": false,
+      "properties": {
+        "target": { "enum": ["user", "idle", "aside", "down", "point"] },
+        "x": { "$ref": "#/$defs/signedUnit" },
+        "y": { "$ref": "#/$defs/signedUnit" }
+      },
+      "if": { "properties": { "target": { "const": "point" } } },
+      "then": { "required": ["x", "y"] }
+    },
+    "speechBegin": {
+      "type": "object",
+      "required": ["utteranceId"],
+      "additionalProperties": false,
+      "properties": {
+        "utteranceId": { "$ref": "#/$defs/id" },
+        "durationMs": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "speechVisemes": {
+      "type": "object",
+      "required": ["utteranceId", "cues"],
+      "additionalProperties": false,
+      "properties": {
+        "utteranceId": { "$ref": "#/$defs/id" },
+        "cues": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 2000,
+          "items": {
+            "type": "object",
+            "required": ["t", "v"],
+            "additionalProperties": false,
+            "properties": {
+              "t": { "type": "integer", "minimum": 0, "description": "ms from utterance audio start" },
+              "v": { "$ref": "#/$defs/viseme" },
+              "w": { "$ref": "#/$defs/unit", "default": 1 }
+            }
+          }
+        }
+      }
+    },
+    "speechAmplitude": {
+      "type": "object",
+      "required": ["utteranceId", "startMs", "frameMs", "values"],
+      "additionalProperties": false,
+      "properties": {
+        "utteranceId": { "$ref": "#/$defs/id" },
+        "startMs": { "type": "integer", "minimum": 0 },
+        "frameMs": { "type": "integer", "minimum": 5, "maximum": 100 },
+        "values": { "type": "array", "minItems": 1, "maxItems": 2000, "items": { "$ref": "#/$defs/unit" } }
+      }
+    },
+    "speechClock": {
+      "type": "object",
+      "required": ["utteranceId", "positionMs"],
+      "additionalProperties": false,
+      "properties": {
+        "utteranceId": { "$ref": "#/$defs/id" },
+        "positionMs": { "type": "integer", "minimum": 0, "description": "Current audio playback position as reported by the device that is playing the audio." }
+      }
+    },
+    "speechEnd": {
+      "type": "object",
+      "required": ["utteranceId", "reason"],
+      "additionalProperties": false,
+      "properties": {
+        "utteranceId": { "$ref": "#/$defs/id" },
+        "reason": { "enum": ["completed", "interrupted", "failed"] }
+      }
+    },
+    "metrics": {
+      "type": "object",
+      "required": ["fps", "frameMsP50", "frameMsP95", "state"],
+      "additionalProperties": false,
+      "properties": {
+        "fps": { "type": "number", "minimum": 0 },
+        "frameMsP50": { "type": "number", "minimum": 0 },
+        "frameMsP95": { "type": "number", "minimum": 0 },
+        "state": { "$ref": "#/$defs/state" },
+        "quality": { "enum": ["low", "medium", "high"] }
+      }
+    },
+    "error": {
+      "type": "object",
+      "required": ["code", "message"],
+      "additionalProperties": false,
+      "properties": {
+        "code": { "enum": ["bad_message", "unsupported_version", "unknown_type", "invalid_payload", "unauthorized", "internal"] },
+        "message": { "type": "string", "maxLength": 512 },
+        "refId": { "$ref": "#/$defs/id" }
+      }
+    }
+  }
+}

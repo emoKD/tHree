@@ -1,0 +1,1 @@
+{"v":1,"id":"r-1","type":"hello","ts":1766160000010,"corr":"h-1","payload":{"role":"runtime","protocolVersions":[1],"app":"steven-runtime/0.1","platform":"android","capabilities":["visemes","amplitude","gaze","metrics"]}}

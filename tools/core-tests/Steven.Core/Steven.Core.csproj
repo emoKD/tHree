@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Compiles the Unity Steven.Core sources outside Unity, under Unity 6's constraints
+       (.NET Standard 2.1 API surface, C# 9). Source of truth stays in unity/StevenRuntime. -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <RootNamespace>Steven.Core</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../../unity/StevenRuntime/Assets/Steven/Runtime/Core/**/*.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Same major version as Unity's com.unity.nuget.newtonsoft-json 3.2.x package (Newtonsoft.Json 13.0.x). -->
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+  </ItemGroup>
+</Project>

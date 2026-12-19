@@ -1,0 +1,25 @@
+# Unity (generated)
+unity/StevenRuntime/[Ll]ibrary/
+unity/StevenRuntime/[Tt]emp/
+unity/StevenRuntime/[Oo]bj/
+unity/StevenRuntime/[Bb]uild/
+unity/StevenRuntime/[Bb]uilds/
+unity/StevenRuntime/[Ll]ogs/
+unity/StevenRuntime/[Uu]ser[Ss]ettings/
+unity/StevenRuntime/*.csproj
+unity/StevenRuntime/*.sln
+*.apk
+*.aab
+
+# .NET test harness
+tools/core-tests/**/bin/
+tools/core-tests/**/obj/
+TestResults/
+
+# Python
+__pycache__/
+.pytest_cache/
+
+# Secrets never belong in this repo
+.env
+*.key
